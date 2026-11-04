@@ -40,6 +40,9 @@
       <RouterLink to="/viajes" class="rail-link" active-class="active" @click="closeOnMobile" aria-label="Viajes">
         <i class="bi bi-signpost-2-fill"></i><span>Viajes</span>
       </RouterLink>
+      <RouterLink to="/almacenes" class="rail-link" active-class="active" @click="closeOnMobile" aria-label="Almacenes">
+        <i class="bi bi-building-fill"></i><span>Almacenes</span>
+      </RouterLink>
 
       <template v-if="esAdmin">
         <div class="rail-divider"></div>

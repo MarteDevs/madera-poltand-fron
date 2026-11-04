@@ -10,6 +10,7 @@ export const useCatalogosStore = defineStore('catalogos', {
         articulos: [],
         supervisores: [],
         viajes: [],
+        depositosOrmasan: [],
         preciosProveedores: [],
         cargando: false,
         ultimaCarga: null,
@@ -50,6 +51,7 @@ export const useCatalogosStore = defineStore('catalogos', {
                         api.get('/articulos'),
                         api.get('/supervisores'),
                         api.get('/viajes'),
+                        api.get('/depositos-ormasan'),
                         api.get('/articulos/precios-proveedores')
                     ]);
                     if (results[0].status === 'fulfilled') this.minas = results[0].value.data || [];
@@ -57,8 +59,9 @@ export const useCatalogosStore = defineStore('catalogos', {
                     if (results[2].status === 'fulfilled') this.articulos = results[2].value.data || [];
                     if (results[3].status === 'fulfilled') this.supervisores = results[3].value.data || [];
                     if (results[4].status === 'fulfilled') this.viajes = results[4].value.data || [];
-                    if (results[5].status === 'fulfilled') {
-                        this.preciosProveedores = results[5].value.data || [];
+                    if (results[5].status === 'fulfilled') this.depositosOrmasan = results[5].value.data || [];
+                    if (results[6].status === 'fulfilled') {
+                        this.preciosProveedores = results[6].value.data || [];
                         this._rebuildPreciosMap();
                     }
                     this.ultimaCarga = Date.now();

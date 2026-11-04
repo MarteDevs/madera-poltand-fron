@@ -19,6 +19,8 @@ const router = createRouter({
     { path: '/proveedores', name: 'proveedores', component: () => import('../views/ProveedoresView.vue'), meta: { requiereAuth: true } },
     { path: '/supervisores', name: 'supervisores', component: () => import('../views/SupervisoresView.vue'), meta: { requiereAuth: true } },
     { path: '/viajes', name: 'viajes', component: () => import('../views/ViajesView.vue'), meta: { requiereAuth: true } },
+    { path: '/almacenes', name: 'almacenes', component: () => import('../views/DepositosView.vue'), meta: { requiereAuth: true } },
+    { path: '/depositos', redirect: '/almacenes' },
     { path: '/usuarios', name: 'usuarios', component: () => import('../views/UsuariosView.vue'), meta: { requiereAuth: true, requiereAdmin: true } },
   ]
 })

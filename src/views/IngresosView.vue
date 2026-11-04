@@ -148,10 +148,12 @@
         <!-- Destino (tipo_pago) -->
         <div class="filter-badge">
           <i class="bi bi-pin-map-fill text-warning me-1"></i>
-          <select v-model="filtroHistorialTipoPago" class="filter-select-clean" style="width: 140px;">
+          <select v-model="filtroHistorialTipoPago" class="filter-select-clean" style="width: 155px;">
             <option value="">Todo Destino</option>
-            <option value="DEPOSITO">Depósito</option>
-            <option value="DIRECTO">Directo</option>
+            <option value="MINA">A Mina</option>
+            <option value="DEPOSITO_ORMASAN">Dep. Ormasan</option>
+            <option value="DEPOSITO_PROVEEDOR">Dep. Proveedor</option>
+            <option value="DIRECTO">Pago Directo</option>
           </select>
         </div>
 
@@ -236,20 +238,33 @@
                   <i class="bi bi-inbox fs-4 d-block mb-2"></i>No hay ingresos registrados aún.
                 </td>
               </tr>
+              <!-- Fila Ingreso -->
               <tr v-for="ing in historialPaginado" :key="ing.id">
                 <td><span class="fw-medium text-primary" style="font-size:0.82rem;">{{ ing.codigo_ingreso }}</span></td>
                 <td>{{ ing.fecha }}</td>
                 <td>
-                  <span v-if="ing.viaje && (!ing.tipo_pago || (ing.tipo_pago !== 'DEPOSITO' && ing.tipo_pago !== 'DIRECTO'))" class="badge bg-light text-dark border">{{ ing.viaje }}</span>
+                  <span v-if="ing.viaje" class="badge bg-light text-dark border">{{ ing.viaje }}</span>
                   <span v-else class="text-muted" style="font-size:0.8rem;">—</span>
                 </td>
                 <td class="text-center">
-                  <span v-if="ing.tipo_pago && ing.tipo_pago !== 'PROVEEDOR'" 
-                        :class="ing.tipo_pago === 'DEPOSITO' ? 'badge bg-warning text-dark border-warning' : 'badge bg-info text-white border-info'" 
-                        style="font-size:0.75rem;">
-                    {{ ing.tipo_pago === 'DEPOSITO' ? 'DEPÓSITO' : 'DIRECTO' }}
+                  <template v-if="ing.destino_tipo === 'DEPOSITO_ORMASAN'">
+                    <span class="badge bg-warning text-dark border-warning" style="font-size:0.75rem;">
+                      <i class="bi bi-box-seam me-1"></i>{{ ing.deposito_ormasan_nombre ? 'Ormasan (' + ing.deposito_ormasan_nombre + ')' : 'Dep. Ormasan' }}
+                    </span>
+                  </template>
+                  <template v-else-if="ing.destino_tipo === 'DEPOSITO_PROVEEDOR'">
+                    <span class="badge text-white" style="background-color:#7c3aed; font-size:0.75rem;">
+                      <i class="bi bi-building me-1"></i>{{ ing.destino_proveedor_nombre ? 'Dep. ' + ing.destino_proveedor_nombre : 'Dep. Proveedor' }}
+                    </span>
+                  </template>
+                  <template v-else>
+                    <span class="badge bg-light text-dark border" style="font-size:0.75rem;">
+                      <i class="bi bi-truck me-1 text-primary"></i>A Mina
+                    </span>
+                  </template>
+                  <span v-if="ing.tipo_pago === 'DIRECTO'" class="badge bg-info text-white ms-1" style="font-size:0.70rem;" title="DIRECTO: No pagan por Poltand (Alfredo / Fabiana)">
+                    DIRECTO
                   </span>
-                  <span v-else class="text-muted" style="font-size:0.8rem;">—</span>
                 </td>
                 <td>
                   <span v-if="ing.vale" class="fw-medium">{{ ing.vale }}</span>
@@ -305,6 +320,35 @@
             </tfoot>
           </table>
         </div>
+
+        <!-- Paginación Historial -->
+        <div v-if="totalPaginas > 1" class="px-4 py-3 border-top d-flex align-items-center justify-content-between flex-wrap gap-3 bg-light bg-opacity-50">
+          <div class="text-muted" style="font-size:0.8rem;">
+            Mostrando {{ historialFiltrado.length > 0 ? (paginaActual - 1) * porPagina + 1 : 0 }} - {{ Math.min(paginaActual * porPagina, historialFiltrado.length) }} de {{ historialFiltrado.length }}
+          </div>
+          <nav aria-label="Paginación de ingresos">
+            <ul class="pagination pagination-sm mb-0">
+              <li class="page-item" :class="{ disabled: paginaActual === 1 }">
+                <button class="page-link shadow-none" @click="paginaActual--" aria-label="Anterior">
+                  <i class="bi bi-chevron-left"></i>
+                </button>
+              </li>
+              <li 
+                v-for="p in paginasVisibles" 
+                :key="p" 
+                class="page-item" 
+                :class="{ active: p === paginaActual, disabled: p === '...' }"
+              >
+                <button class="page-link shadow-none" @click="p !== '...' && (paginaActual = p)">{{ p }}</button>
+              </li>
+              <li class="page-item" :class="{ disabled: paginaActual === totalPaginas }">
+                <button class="page-link shadow-none" @click="paginaActual++" aria-label="Siguiente">
+                  <i class="bi bi-chevron-right"></i>
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </div>
       </div>
     </div>
 
@@ -350,8 +394,8 @@
                   <label class="form-label fw-medium mb-1" style="font-size:0.78rem;">N° Viaje</label>
                   <SearchableSelect ref="refViaje" v-model="form.viaje"
                     :options="opcionesViaje"
-                    :disabled="!!form.tipo_pago"
-                    :placeholder="form.tipo_pago ? 'No aplica (' + (form.tipo_pago === 'DEPOSITO' ? 'Depósito' : 'Directo') + ')' : '— Seleccionar —'"
+                    :disabled="form.destino_tipo !== 'MINA'"
+                    :placeholder="form.destino_tipo !== 'MINA' ? 'No aplica (Depósito)' : '— Seleccionar —'"
                     @navigate="refVale.focus()" />
                 </div>
                 <div class="col-md-3">
@@ -371,19 +415,69 @@
               <!-- Tipo de Pago / Destino -->
               <div class="row g-2 mt-2">
                 <div class="col-md-12">
-                  <label class="form-label fw-medium mb-1" style="font-size:0.78rem;">Tipo de Pago / Destino</label>
-                  <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-sm" 
-                      :class="form.tipo_pago === 'DEPOSITO' ? 'btn-warning' : 'btn-outline-secondary'"
-                      @click="seleccionarTipoPago('DEPOSITO')">
-                      <i class="bi bi-box-seam me-1"></i> DEPÓSITO
-                    </button>
-                    <button type="button" class="btn btn-sm" 
-                      :class="form.tipo_pago === 'DIRECTO' ? 'btn-info text-white' : 'btn-outline-secondary'"
-                      @click="seleccionarTipoPago('DIRECTO')">
-                      <i class="bi bi-cash-coin me-1"></i> DIRECTO
-                    </button>
-                    <span v-if="!form.tipo_pago" class="text-muted align-self-center" style="font-size:0.78rem;">Normal (Proveedor)</span>
+                  <!-- 1. Destino Físico (Por defecto A Mina) -->
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <div>
+                      <label class="form-label fw-semibold mb-1 text-dark" style="font-size:0.78rem;">
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>Destino Físico del Material
+                      </label>
+                      <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm"
+                          :class="form.destino_tipo === 'MINA' ? 'btn-primary' : 'btn-outline-secondary'"
+                          @click="form.destino_tipo = 'MINA'; form.deposito_ormasan_id = null; form.destino_proveedor_id = null;">
+                          <i class="bi bi-truck me-1"></i> A Mina (Normal)
+                        </button>
+                        <button type="button" class="btn btn-sm"
+                          :class="form.destino_tipo === 'DEPOSITO_ORMASAN' ? 'btn-warning text-dark' : 'btn-outline-secondary'"
+                          @click="form.destino_tipo = 'DEPOSITO_ORMASAN'; form.viaje = ''; form.destino_proveedor_id = null;">
+                          <i class="bi bi-box-seam me-1"></i> Depósito Ormasan
+                        </button>
+                        <button type="button" class="btn btn-sm"
+                          :class="form.destino_tipo === 'DEPOSITO_PROVEEDOR' ? 'text-white' : 'btn-outline-secondary'"
+                          :style="form.destino_tipo === 'DEPOSITO_PROVEEDOR' ? 'background-color:#7c3aed; border-color:#7c3aed;' : ''"
+                          @click="form.destino_tipo = 'DEPOSITO_PROVEEDOR'; form.viaje = ''; form.deposito_ormasan_id = null;">
+                          <i class="bi bi-building me-1"></i> Depósito a Proveedor
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- 2. Condición Especial de Pago (Normal por defecto, DIRECTO para Alfredo/Fabiana) -->
+                    <div>
+                      <label class="form-label fw-semibold mb-1 text-dark" style="font-size:0.78rem;">
+                        <i class="bi bi-cash-stack text-success me-1"></i>Condición Especial de Pago
+                      </label>
+                      <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm"
+                          :class="form.tipo_pago === 'DIRECTO' ? 'btn-info text-white' : 'btn-outline-secondary'"
+                          @click="form.tipo_pago = (form.tipo_pago === 'DIRECTO' ? null : 'DIRECTO')">
+                          <i class="bi bi-cash-coin me-1"></i> DIRECTO
+                        </button>
+                        <span class="text-muted" style="font-size:0.75rem;">
+                          {{ form.tipo_pago === 'DIRECTO' ? 'Excepción (Alfredo / Fabiana: no pagan Poltand)' : 'Pago Normal (Poltand liquida a proveedor)' }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Selectores condicionales según el depósito -->
+                  <div v-if="form.destino_tipo === 'DEPOSITO_ORMASAN'" class="p-2 mb-2 bg-warning bg-opacity-10 border border-warning rounded-3">
+                    <label class="form-label fw-medium mb-1 text-dark" style="font-size:0.78rem;">
+                      <i class="bi bi-box-seam text-warning me-1"></i>Seleccionar Cancha / Depósito Ormasan <span class="text-danger">*</span>
+                    </label>
+                    <SearchableSelect 
+                      v-model="form.deposito_ormasan_id"
+                      :options="catalogStore.depositosOrmasan"
+                      placeholder="— Seleccionar Cancha/Depósito Ormasan —" />
+                  </div>
+
+                  <div v-if="form.destino_tipo === 'DEPOSITO_PROVEEDOR'" class="p-2 mb-2 border rounded-3" style="background-color: #f5f3ff; border-color: #ddd6fe !important;">
+                    <label class="form-label fw-medium mb-1 text-dark" style="font-size:0.78rem;">
+                      <i class="bi bi-building text-purple me-1" style="color:#7c3aed;"></i>Seleccionar Proveedor del Depósito <span class="text-danger">*</span>
+                    </label>
+                    <SearchableSelect 
+                      v-model="form.destino_proveedor_id"
+                      :options="catalogStore.proveedores"
+                      placeholder="— Seleccionar Proveedor custodio —" />
                   </div>
                 </div>
               </div>
@@ -442,7 +536,6 @@
               </div>
             </div>
 
-            <!-- Tabla de ítems -->
             <!-- Tabla de ítems -->
             <div class="table-responsive mp-card p-0" style="max-height:380px; overflow-y: auto; border:1px solid #e2e8f0; border-radius: 8px;">
               <table class="table table-sm table-hover mb-0" style="font-size:0.85rem;">
@@ -876,6 +969,9 @@ const form = ref({
   viaje: '',
   vale: '',
   observacion: '',
+  destino_tipo: 'MINA',
+  deposito_ormasan_id: null,
+  destino_proveedor_id: null,
   tipo_pago: null
 });
 
@@ -910,7 +1006,16 @@ const codigoPreview = computed(() => {
   if (!f) return 'ENT-________-___';
   const d = new Date(f + 'T00:00:00'); // Evitar timezone issues
   const yyyymmdd = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-  const viaje = form.value.tipo_pago ? (form.value.tipo_pago === 'DEPOSITO' ? 'DEP' : 'DIR') : (form.value.viaje || 'SV');
+  let viaje = 'SV';
+  if (form.value.destino_tipo === 'DEPOSITO_ORMASAN') {
+    viaje = 'DEP-ORM';
+  } else if (form.value.destino_tipo === 'DEPOSITO_PROVEEDOR') {
+    viaje = 'DEP-PROV';
+  } else if (form.value.tipo_pago === 'DIRECTO') {
+    viaje = form.value.viaje ? `DIR-${form.value.viaje.replace(/\s+/g, '-').toUpperCase()}` : 'DIR';
+  } else {
+    viaje = form.value.viaje ? form.value.viaje.replace(/\s+/g, '-').toUpperCase() : 'SV';
+  }
   return `ENT-${yyyymmdd}-${viaje}-###`;
 });
 
@@ -997,7 +1102,7 @@ const aniosDisponiblesHistorial = computed(() => {
 
 const uniqueViajesHistorial = computed(() => {
   const viajes = store.historial
-    .filter(i => !i.tipo_pago || (i.tipo_pago !== 'DEPOSITO' && i.tipo_pago !== 'DIRECTO'))
+    .filter(i => (!i.destino_tipo || i.destino_tipo === 'MINA') && i.viaje)
     .map(i => i.viaje)
     .filter(v => v && v.trim() !== '');
   return [...new Set(viajes)].sort();
@@ -1029,10 +1134,13 @@ const historialFiltrado = computed(() => {
       (ing.viaje || '').toLowerCase().includes(q) ||
       (ing.vale || '').toLowerCase().includes(q);
     const matchMina = !mina || (ing.minas || '').includes(mina);
-    const esViajeValido = !ing.tipo_pago || (ing.tipo_pago !== 'DEPOSITO' && ing.tipo_pago !== 'DIRECTO');
+    const esViajeValido = !ing.destino_tipo || ing.destino_tipo === 'MINA';
     const matchViaje = !viaje || (esViajeValido && ing.viaje === viaje);
     const matchProv = !prov || (ing.proveedores || '').includes(prov);
-    const matchTipoPago = !tipoPago || ing.tipo_pago === tipoPago;
+    const matchTipoPago = !tipoPago || 
+      (tipoPago === 'DIRECTO' ? ing.tipo_pago === 'DIRECTO' : 
+      (tipoPago === 'MINA' ? (!ing.destino_tipo || ing.destino_tipo === 'MINA') : 
+      (ing.destino_tipo === tipoPago)));
     const matchMes = !mes || (ing.fecha && ing.fecha.substring(5, 7) === mes);
     const matchAnio = !anio || (ing.fecha && ing.fecha.substring(0, 4) === anio);
     return matchBuscar && matchMina && matchViaje && matchProv && matchTipoPago && matchMes && matchAnio;
@@ -1176,7 +1284,16 @@ const cambiarAHistorial = async () => {
 
 // ── Modal registrar ingreso ──
 const limpiarFormulario = () => {
-  form.value = { fecha: new Date().toISOString().split('T')[0], viaje: '', vale: '', observacion: '' };
+  form.value = { 
+    fecha: new Date().toISOString().split('T')[0], 
+    viaje: '', 
+    vale: '', 
+    observacion: '',
+    destino_tipo: 'MINA',
+    deposito_ormasan_id: null,
+    destino_proveedor_id: null,
+    tipo_pago: null
+  };
   extras.value = []; // Reset extras
   buscarReq.value = '';
   filtroMina.value = '';
@@ -1257,8 +1374,11 @@ const abrirModalEdicion = async (ing) => {
   ingresoEditId.value = ing.id;
   
   form.value.fecha = ing.fecha;
+  form.value.destino_tipo = ing.destino_tipo || 'MINA';
+  form.value.deposito_ormasan_id = ing.deposito_ormasan_id || null;
+  form.value.destino_proveedor_id = ing.destino_proveedor_id || null;
   form.value.tipo_pago = ing.tipo_pago || null;
-  if (form.value.tipo_pago === 'DEPOSITO' || form.value.tipo_pago === 'DIRECTO') {
+  if (form.value.destino_tipo !== 'MINA') {
     form.value.viaje = '';
   } else {
     form.value.viaje = ing.viaje || '';
@@ -1333,12 +1453,23 @@ const guardar = async () => {
     return;
   }
 
-  const esDepositoODirecto = form.value.tipo_pago === 'DEPOSITO' || form.value.tipo_pago === 'DIRECTO';
+  const esDeposito = form.value.destino_tipo === 'DEPOSITO_ORMASAN' || form.value.destino_tipo === 'DEPOSITO_PROVEEDOR';
+  if (form.value.destino_tipo === 'DEPOSITO_ORMASAN' && !form.value.deposito_ormasan_id) {
+    mensajeError.value = 'Debes seleccionar la cancha o depósito de Ormasan.';
+    return;
+  }
+  if (form.value.destino_tipo === 'DEPOSITO_PROVEEDOR' && !form.value.destino_proveedor_id) {
+    mensajeError.value = 'Debes seleccionar el proveedor del depósito.';
+    return;
+  }
   const payload = {
     fecha: form.value.fecha,
-    viaje: esDepositoODirecto ? null : (form.value.viaje || null),
+    viaje: esDeposito ? null : (form.value.viaje || null),
     vale: form.value.vale,
     observacion: form.value.observacion,
+    destino_tipo: form.value.destino_tipo || 'MINA',
+    deposito_ormasan_id: form.value.destino_tipo === 'DEPOSITO_ORMASAN' ? form.value.deposito_ormasan_id : null,
+    destino_proveedor_id: form.value.destino_tipo === 'DEPOSITO_PROVEEDOR' ? form.value.destino_proveedor_id : null,
     tipo_pago: form.value.tipo_pago || null,
     detalles: [...detallesNormales, ...extrasValidos]
   };
@@ -1374,6 +1505,7 @@ const confirmarEliminarIngreso = async (ing) => {
     confirmButtonText: '<i class="bi bi-trash me-1"></i> Sí, eliminar',
     cancelButtonText: 'Cancelar',
     reverseButtons: true,
+    heightAuto: false,
     customClass: {
       popup: 'rounded-4 border-0 shadow',
       confirmButton: 'rounded-pill px-4',
@@ -1527,7 +1659,6 @@ const verDetalle = async (ing) => {
   }
   to {
     transform: translateY(0) scale(1);
-    opacity: 1;
   }
 }
 </style>
