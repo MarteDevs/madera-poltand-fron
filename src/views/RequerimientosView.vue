@@ -865,6 +865,11 @@ const guardar = async () => {
     mensajeError.value = 'Selecciona el artículo e ingresa una cantidad válida en cada línea.';
     return;
   }
+  const sinPrecio = form.value.detalles.some(d => !(Number(d.precio_proveedor) > 0) || !(Number(d.precio_mina) > 0));
+  if (sinPrecio) {
+    mensajeError.value = 'Cada línea debe tener precio de proveedor y precio de mina mayores a 0.';
+    return;
+  }
   guardando.value = true;
   // Propagamos el proveedor de la cabecera a cada línea de detalle
   const detallesConProveedor = form.value.detalles.map(d => ({

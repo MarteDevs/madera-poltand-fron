@@ -140,3 +140,4 @@ Thumbs.db
 
 # Database dumps
 *.sql
+.codebase-memory/
