@@ -49,6 +49,9 @@
         <RouterLink to="/usuarios" class="rail-link" active-class="active" @click="closeOnMobile" aria-label="Usuarios">
           <i class="bi bi-shield-lock-fill"></i><span>Usuarios</span>
         </RouterLink>
+        <RouterLink to="/licencias" class="rail-link" active-class="active" @click="closeOnMobile" aria-label="Licencias PC">
+          <i class="bi bi-pc-display-horizontal"></i><span>Licencias PC</span>
+        </RouterLink>
       </template>
     </nav>
 
