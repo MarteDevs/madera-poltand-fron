@@ -182,13 +182,13 @@
       @submit="guardar"
     >
       <CrudField
-        label="Nombre"
+        label="Nombre / N° de Viaje"
         required
         v-model="form.nombre"
         :error="displayError('nombre')"
         :touched="!!fieldTouched.nombre"
-        hint="Mínimo 3 caracteres."
-        placeholder="Nombre del viaje"
+        hint="Ej: 17 (mínimo 1 carácter)."
+        placeholder="Ej: 17"
         @touch="validarCampo('nombre')"
       />
       <div v-if="error" class="alert alert-danger py-2" style="font-size:0.85rem;">{{ error }}</div>
@@ -235,7 +235,7 @@ const {
   resource: '/viajes',
   formInicial: () => ({ id: null, nombre: '' }),
   validadores: {
-    nombre: (v) => (!v || v.trim().length < 3) ? 'Mínimo 3 caracteres.' : null
+    nombre: (v) => (!v || v.trim().length < 1) ? 'El nombre o número de viaje es obligatorio.' : null
   },
   onNotify: notificarConSwal,
   onConfirm: confirmarConSwal
