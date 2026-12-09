@@ -237,9 +237,10 @@
               <span>Tarifas asociadas para: <strong>{{ proveedorSeleccionadoNombre }}</strong></span>
             </div>
 
-            <div class="mb-3">
+            <div class="mb-3" v-if="editando">
               <label class="mp-form-label">Código</label>
-              <input type="text" class="form-control mp-input" v-model="form.codigo" placeholder="Ej: A001" />
+              <input type="text" class="form-control mp-input" :value="form.codigo" disabled readonly />
+              <div class="form-text" style="font-size:0.75rem;">El código se asigna automáticamente y no se puede modificar.</div>
             </div>
             <div class="mb-3">
               <label class="mp-form-label">Nombre <span class="text-danger">*</span></label>
@@ -452,7 +453,9 @@ const cargar = async () => {
   cargando.value = true;
   cargandoDesactivados.value = true;
   try {
-    await catStore.cargarCatalogos();
+    // force=true: esta vista depende del store para su propia tabla, así que
+    // no puede quedarse con el valor cacheado tras crear/editar/eliminar.
+    await catStore.cargarCatalogos(true);
     articulos.value = catStore.articulos || [];
     if (articulos.value.length === 0) {
       try {
@@ -501,8 +504,8 @@ const abrirModal = (item = null) => {
   } else {
     editando.value = false;
     editandoId.value = null;
+    // Sin codigo: se asigna automáticamente en el backend al crear, nunca a mano.
     form.value = {
-      codigo: '',
       nombre: '',
       precio_proveedor: 0,
       precio_mina: 0

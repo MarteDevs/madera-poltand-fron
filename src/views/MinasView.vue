@@ -231,6 +231,9 @@ import CrudDrawer from '../components/CrudDrawer.vue';
 import CrudField from '../components/CrudField.vue';
 import { confirmarConSwal, notificarConSwal } from '../utils/confirmUi';
 import { useCrudCatalogo } from '../composables/useCrudCatalogo';
+import { useCatalogosStore } from '../stores/catalogos.store';
+
+const catalogStore = useCatalogosStore();
 
 const tabActiva = ref('activos');
 const drawerOpen = ref(false);
@@ -268,7 +271,12 @@ const {
     nombre: (v) => (!v || v.trim().length < 3) ? 'Mínimo 3 caracteres.' : null,
     ruc: (v) => (!v || /^\d{11}$/.test(v)) ? null : 'Debe tener 11 dígitos.'
   },
-  onNotify: notificarConSwal,
+  onNotify: (msg, tipo) => {
+    notificarConSwal(msg, tipo);
+    // Recargar la lista global de minas en el store para que otros formularios
+    // (requerimientos, ingresos) la reflejen al instante, sin esperar al F5.
+    catalogStore.cargarCatalogos(true);
+  },
   onConfirm: confirmarConSwal
 });
 

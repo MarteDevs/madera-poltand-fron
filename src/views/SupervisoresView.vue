@@ -203,6 +203,9 @@ import CrudDrawer from '../components/CrudDrawer.vue';
 import CrudField from '../components/CrudField.vue';
 import { confirmarConSwal, notificarConSwal } from '../utils/confirmUi';
 import { useCrudCatalogo } from '../composables/useCrudCatalogo';
+import { useCatalogosStore } from '../stores/catalogos.store';
+
+const catalogStore = useCatalogosStore();
 
 const tabActiva = ref('activos');
 const drawerOpen = ref(false);
@@ -236,7 +239,12 @@ const {
   validadores: {
     nombre: (v) => (!v || v.trim().length < 3) ? 'Mínimo 3 caracteres.' : null
   },
-  onNotify: notificarConSwal,
+  onNotify: (msg, tipo) => {
+    notificarConSwal(msg, tipo);
+    // Recargar la lista global de supervisores en el store para que otros
+    // formularios (requerimientos, ingresos) la reflejen al instante, sin F5.
+    catalogStore.cargarCatalogos(true);
+  },
   onConfirm: confirmarConSwal
 });
 

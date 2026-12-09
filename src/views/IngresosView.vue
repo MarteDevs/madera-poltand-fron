@@ -460,21 +460,21 @@
                   </div>
 
                   <!-- Selectores condicionales según el depósito -->
-                  <div v-if="form.destino_tipo === 'DEPOSITO_ORMASAN'" class="p-2 mb-2 bg-warning bg-opacity-10 border border-warning rounded-3">
+                  <div v-if="form.destino_tipo === 'DEPOSITO_ORMASAN'" class="destino-callout destino-callout-warning mb-2">
                     <label class="form-label fw-medium mb-1 text-dark" style="font-size:0.78rem;">
                       <i class="bi bi-box-seam text-warning me-1"></i>Seleccionar Cancha / Depósito Ormasan <span class="text-danger">*</span>
                     </label>
-                    <SearchableSelect 
+                    <SearchableSelect
                       v-model="form.deposito_ormasan_id"
                       :options="catalogStore.depositosOrmasan"
                       placeholder="— Seleccionar Cancha/Depósito Ormasan —" />
                   </div>
 
-                  <div v-if="form.destino_tipo === 'DEPOSITO_PROVEEDOR'" class="p-2 mb-2 border rounded-3" style="background-color: #f5f3ff; border-color: #ddd6fe !important;">
+                  <div v-if="form.destino_tipo === 'DEPOSITO_PROVEEDOR'" class="destino-callout destino-callout-purple mb-2">
                     <label class="form-label fw-medium mb-1 text-dark" style="font-size:0.78rem;">
-                      <i class="bi bi-building text-purple me-1" style="color:#7c3aed;"></i>Seleccionar Proveedor del Depósito <span class="text-danger">*</span>
+                      <i class="bi bi-building me-1" style="color:#7c3aed;"></i>Seleccionar Proveedor del Depósito <span class="text-danger">*</span>
                     </label>
-                    <SearchableSelect 
+                    <SearchableSelect
                       v-model="form.destino_proveedor_id"
                       :options="catalogStore.proveedores"
                       placeholder="— Seleccionar Proveedor custodio —" />
@@ -499,6 +499,109 @@
             <p class="text-muted mb-3" style="font-size:0.8rem;">
               Solo aparecen los ítems con faltante. Marca el checkbox e ingresa la cantidad entregada en este viaje.
             </p>
+
+            <!-- SECCIÓN: ARTÍCULOS EXTRA (agrupados por Proveedor + Mina) -->
+            <div class="mb-4">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <div>
+                  <h6 class="fw-bold mb-0 text-dark">Artículos No Solicitados (Extras)</h6>
+                  <p class="text-muted mb-0" style="font-size:0.75rem;">Añade artículos que llegaron pero no estaban en el requerimiento.</p>
+                </div>
+                <button class="btn btn-sm btn-success px-3 shadow-sm" @click="agregarGrupoExtra" type="button">
+                  <i class="bi bi-plus-lg me-1"></i> Agregar Extra
+                </button>
+              </div>
+
+              <div v-if="gruposExtra.length > 0" class="d-flex flex-column gap-3 mt-3">
+                <div v-for="(grupo, gIdx) in gruposExtra" :key="gIdx" class="card shadow-sm border-0 bg-white extra-card">
+                  <div class="ing-extra-number">{{ gIdx + 1 }}</div>
+                  <div class="card-header bg-white py-2 d-flex align-items-center justify-content-between border-bottom-0 ps-4">
+                    <span class="text-muted fw-semibold" style="font-size:0.75rem; letter-spacing:0.03em;">GRUPO DE EXTRAS</span>
+                    <button class="btn btn-link text-danger p-0 border-0 shadow-none" @click="eliminarGrupoExtra(gIdx)" title="Eliminar grupo" type="button">
+                      <i class="bi bi-trash3-fill"></i>
+                    </button>
+                  </div>
+                  <div class="card-body p-3 ps-4">
+                    <div class="row g-3 mb-2">
+                      <div class="col-md-6">
+                        <label class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.72rem;">Proveedor</label>
+                        <SearchableSelect
+                          :ref="el => { if (el) refProveedorGrupo[gIdx] = el }"
+                          v-model="grupo.proveedor_id"
+                          :options="catalogStore.proveedores"
+                          placeholder="Seleccionar proveedor..."
+                          @update:modelValue="onProveedorGrupoChange(gIdx)"
+                          @navigate="refMinaGrupo[gIdx]?.focusOpen()"
+                        />
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.72rem;">Mina / Destino</label>
+                        <SearchableSelect
+                          :ref="el => { if (el) refMinaGrupo[gIdx] = el }"
+                          v-model="grupo.mina_id"
+                          :options="catalogStore.minas"
+                          placeholder="Destino final..."
+                          @navigate="refArticuloItem[gIdx + '_0']?.focusOpen()"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2">
+                      <div v-for="(item, iIdx) in grupo.articulos" :key="iIdx" class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                          <label v-if="iIdx === 0" class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.7rem;">Artículo</label>
+                          <SearchableSelect
+                            :ref="el => { if (el) refArticuloItem[gIdx + '_' + iIdx] = el }"
+                            v-model="item.articulo_id"
+                            :options="catalogStore.articulos"
+                            placeholder="Buscar artículo..."
+                            @update:modelValue="onArticuloChange(gIdx, iIdx)"
+                            @navigate="refCantidadItem[gIdx + '_' + iIdx]?.focus()"
+                          />
+                        </div>
+                        <div class="col-md-2">
+                          <label v-if="iIdx === 0" class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.7rem;">Cantidad</label>
+                          <input
+                            :ref="el => { if (el) refCantidadItem[gIdx + '_' + iIdx] = el }"
+                            type="number"
+                            v-model.number="item.cantidad_entregada"
+                            class="form-control text-center fw-bold border-2 border-primary bg-light-subtle"
+                            min="0"
+                            step="0.01"
+                            placeholder="0"
+                            style="font-size: 0.9rem; height: 38px;"
+                            @keydown.enter.prevent="agregarArticuloAGrupo(gIdx)"
+                          />
+                        </div>
+                        <div class="col-md-3">
+                          <label v-if="iIdx === 0" class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.7rem;">Precio Prov.</label>
+                          <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0 fw-bold" style="height:38px;">S/.</span>
+                            <input type="number" v-model.number="item.precio_proveedor" class="form-control border-start-0 text-end fw-semibold" step="0.01" style="font-size: 0.9rem; height: 38px; color:#2563eb;" />
+                          </div>
+                        </div>
+                        <div class="col-md-2">
+                          <label v-if="iIdx === 0" class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.7rem;">Precio Mina</label>
+                          <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0 fw-bold" style="height:38px;">S/.</span>
+                            <input type="number" v-model.number="item.precio_mina" class="form-control border-start-0 text-end fw-semibold" step="0.01" style="font-size: 0.9rem; height: 38px; color:#16a34a;" />
+                          </div>
+                        </div>
+                        <div class="col-md-1 text-end">
+                          <button class="btn btn-link text-danger p-0 border-0 shadow-none" @click="eliminarArticuloDeGrupo(gIdx, iIdx)" title="Eliminar artículo" type="button">
+                            <i class="bi bi-x-circle-fill"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button class="btn btn-link btn-sm text-decoration-none ps-0 mt-2" @click="agregarArticuloAGrupo(gIdx)" type="button">
+                      <i class="bi bi-plus-lg me-1"></i> Agregar artículo
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <!-- Filtros y Controles -->
             <div class="d-flex flex-column gap-3 mb-3 bg-light p-3 rounded-3 border">
@@ -652,103 +755,6 @@
                   </li>
                 </ul>
               </nav>
-            </div>
-
-            <!-- SECCIÓN: ARTÍCULOS EXTRA -->
-            <div class="mt-5 border-top pt-4">
-              <div class="d-flex align-items-center justify-content-between mb-3">
-                <div>
-                  <h6 class="fw-bold mb-0 text-dark">Artículos No Solicitados (Extras)</h6>
-                  <p class="text-muted mb-0" style="font-size:0.75rem;">Añade artículos que llegaron pero no estaban en el requerimiento.</p>
-                </div>
-                <button class="btn btn-sm btn-success px-3 shadow-sm" @click="agregarExtra" type="button">
-                  <i class="bi bi-plus-lg me-1"></i> Agregar Extra
-                </button>
-              </div>
-
-              <div v-if="extras.length === 0" class="mp-empty-extras text-center py-4 border rounded-3 bg-light opacity-75">
-                <i class="bi bi-plus-circle fs-3 text-muted d-block mb-2"></i>
-                <span class="text-muted small">No hay artículos extras añadidos en este ingreso.</span>
-              </div>
-
-              <div v-else class="d-flex flex-column gap-3">
-                <div v-for="(ext, idx) in extras" :key="idx" class="card shadow-sm border-0 bg-white extra-card">
-                  <div class="ing-extra-number">{{ idx + 1 }}</div>
-                  <div class="card-header bg-white py-2 d-flex align-items-center justify-content-between border-bottom-0 ps-4">
-                    <span class="text-muted fw-semibold" style="font-size:0.75rem; letter-spacing:0.03em;">ARTÍCULO EXTRA</span>
-                    <button class="btn btn-link text-danger p-0 border-0 shadow-none" @click="eliminarExtra(idx)" title="Eliminar extra">
-                      <i class="bi bi-trash3-fill"></i>
-                    </button>
-                  </div>
-                  <div class="card-body p-3 ps-4">
-                    <div class="row g-3">
-                      <!-- Fila 1: Artículo y Proveedor -->
-                      <div class="col-md-6">
-                        <label class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.72rem;">Artículo</label>
-                        <SearchableSelect
-                          :ref="el => refArticuloExtra[idx] = el"
-                          v-model="ext.articulo_id"
-                          :options="catalogStore.articulos"
-                          placeholder="Buscar artículo..."
-                          @update:modelValue="onArticuloChange(idx)"
-                          @navigate="refProveedorExtra[idx]?.focusOpen()"
-                        />
-                      </div>
-                      <div class="col-md-6">
-                        <label class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.72rem;">Proveedor</label>
-                        <SearchableSelect
-                          :ref="el => refProveedorExtra[idx] = el"
-                          v-model="ext.proveedor_id"
-                          :options="catalogStore.proveedores"
-                          placeholder="Seleccionar proveedor..."
-                          @update:modelValue="onArticuloChange(idx)"
-                          @navigate="refMinaExtra[idx]?.focusOpen()"
-                        />
-                      </div>
-
-                      <!-- Fila 2: Mina, Cantidad y Precios -->
-                      <div class="col-md-4">
-                        <label class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.72rem;">Mina / Destino</label>
-                        <SearchableSelect
-                          :ref="el => refMinaExtra[idx] = el"
-                          v-model="ext.mina_id"
-                          :options="catalogStore.minas"
-                          placeholder="Destino final..."
-                          @navigate="refCantidadExtra[idx]?.focus()"
-                        />
-                      </div>
-                      <div class="col-md-2">
-                        <label class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.72rem;">Cantidad</label>
-                        <input
-                          :ref="el => refCantidadExtra[idx] = el"
-                          type="number"
-                          v-model.number="ext.cantidad_entregada"
-                          class="form-control text-center fw-bold border-2 border-primary bg-light-subtle"
-                          min="0"
-                          step="0.01"
-                          placeholder="0"
-                          style="font-size: 0.9rem; height: 38px;"
-                          @keydown.enter.prevent="agregarExtra()"
-                        />
-                      </div>
-                      <div class="col-md-3">
-                        <label class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.72rem;">Precio Prov.</label>
-                        <div class="input-group">
-                          <span class="input-group-text bg-light text-muted border-end-0 fw-bold" style="height:38px;">S/.</span>
-                          <input type="number" v-model.number="ext.precio_proveedor" class="form-control border-start-0 text-end fw-semibold" step="0.01" style="font-size: 0.9rem; height: 38px; color:#2563eb;" />
-                        </div>
-                      </div>
-                      <div class="col-md-3">
-                        <label class="form-label mb-1 fw-semibold text-secondary" style="font-size: 0.72rem;">Precio Mina</label>
-                        <div class="input-group">
-                          <span class="input-group-text bg-light text-muted border-end-0 fw-bold" style="height:38px;">S/.</span>
-                          <input type="number" v-model.number="ext.precio_mina" class="form-control border-start-0 text-end fw-semibold" step="0.01" style="font-size: 0.9rem; height: 38px; color:#16a34a;" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
 
             <div v-if="mensajeError" class="alert alert-danger mt-3 py-2" style="font-size:0.85rem;">
@@ -938,11 +944,11 @@ const refVale = ref(null);
 const refObservacion = ref(null);
 const refFiltroReq = ref(null);
 
-// Refs para navegación en extras (arrays)
-const refArticuloExtra = ref([]);
-const refProveedorExtra = ref([]);
-const refMinaExtra = ref([]);
-const refCantidadExtra = ref([]);
+// Refs para navegación en extras (grupo: gIdx; artículo dentro del grupo: `${gIdx}_${iIdx}`)
+const refProveedorGrupo = reactive({});
+const refMinaGrupo = reactive({});
+const refArticuloItem = reactive({});
+const refCantidadItem = reactive({});
 
 // Opciones de viaje para el SearchableSelect
 const opcionesViaje = computed(() => 
@@ -980,10 +986,10 @@ const minasSeleccionadas = computed(() => {
   const minasNormales = store.pendientes
     .filter(p => seleccionados[p.requerimiento_detalle_id])
     .map(p => p.mina);
-  const minasExtras = extras.value
-    .filter(e => e.mina_id)
-    .map(e => {
-      const m = catalogStore.minas.find(mi => mi.id === e.mina_id);
+  const minasExtras = gruposExtra.value
+    .filter(g => g.mina_id)
+    .map(g => {
+      const m = catalogStore.minas.find(mi => mi.id === g.mina_id);
       return m ? m.nombre : '';
     })
     .filter(n => n);
@@ -1019,39 +1025,79 @@ const codigoPreview = computed(() => {
   return `ENT-${yyyymmdd}-${viaje}-###`;
 });
 
-// Artículos extras (que no están en requerimiento)
-const extras = ref([]);
+// Artículos extras (que no están en requerimiento), agrupados por Proveedor + Mina:
+// cada grupo se selecciona una sola vez y puede contener varias líneas de artículo.
+const gruposExtra = ref([]);
 
-const agregarExtra = () => {
-  extras.value.push({
-    articulo_id: null,
+const nuevaLineaArticulo = () => ({
+  articulo_id: null,
+  cantidad_entregada: null,
+  precio_proveedor: 0,
+  precio_mina: 0
+});
+
+const agregarGrupoExtra = () => {
+  gruposExtra.value.push({
     proveedor_id: null,
     mina_id: null,
-    cantidad_entregada: 0,
-    precio_proveedor: 0,
-    precio_mina: 0
+    articulos: [nuevaLineaArticulo()]
   });
-  // Auto-enfocar el primer campo del nuevo extra
-  nextTick(() => {
-    const idx = extras.value.length - 1;
-    setTimeout(() => refArticuloExtra.value[idx]?.focusOpen(), 100);
-  });
+  const gIdx = gruposExtra.value.length - 1;
+  nextTick(() => setTimeout(() => refProveedorGrupo[gIdx]?.focusOpen(), 100));
 };
 
-const eliminarExtra = (index) => {
-  extras.value.splice(index, 1);
+const eliminarGrupoExtra = (gIdx) => {
+  // Limpiar los refs de este grupo antes del splice, para no dejar
+  // referencias colgando a nodos DOM ya desmontados (afecta navegación
+  // por teclado, no los datos).
+  delete refProveedorGrupo[gIdx];
+  delete refMinaGrupo[gIdx];
+  gruposExtra.value[gIdx]?.articulos.forEach((_, iIdx) => {
+    delete refArticuloItem[`${gIdx}_${iIdx}`];
+    delete refCantidadItem[`${gIdx}_${iIdx}`];
+  });
+  gruposExtra.value.splice(gIdx, 1);
 };
 
-const onArticuloChange = (idx) => {
-  const extra = extras.value[idx];
-  if (!extra.articulo_id) {
-    extra.precio_proveedor = 0;
-    extra.precio_mina = 0;
+const agregarArticuloAGrupo = (gIdx) => {
+  const grupo = gruposExtra.value[gIdx];
+  if (!grupo) return;
+  grupo.articulos.push(nuevaLineaArticulo());
+  const iIdx = grupo.articulos.length - 1;
+  nextTick(() => setTimeout(() => refArticuloItem[`${gIdx}_${iIdx}`]?.focusOpen(), 100));
+};
+
+const eliminarArticuloDeGrupo = (gIdx, iIdx) => {
+  delete refArticuloItem[`${gIdx}_${iIdx}`];
+  delete refCantidadItem[`${gIdx}_${iIdx}`];
+  gruposExtra.value[gIdx]?.articulos.splice(iIdx, 1);
+};
+
+const onArticuloChange = (gIdx, iIdx) => {
+  const grupo = gruposExtra.value[gIdx];
+  const item = grupo?.articulos[iIdx];
+  if (!item) return;
+  if (!item.articulo_id) {
+    item.precio_proveedor = 0;
+    item.precio_mina = 0;
     return;
   }
-  const precios = catalogStore.getPrecio(extra.articulo_id, extra.proveedor_id);
-  extra.precio_proveedor = precios.precio_proveedor;
-  extra.precio_mina = precios.precio_mina;
+  const precios = catalogStore.getPrecio(item.articulo_id, grupo.proveedor_id);
+  item.precio_proveedor = precios.precio_proveedor;
+  item.precio_mina = precios.precio_mina;
+};
+
+// Al cambiar el proveedor de un grupo, recalcular precios de TODAS sus líneas
+// (antes cada línea tenía su propio proveedor; ahora comparten uno solo).
+const onProveedorGrupoChange = (gIdx) => {
+  const grupo = gruposExtra.value[gIdx];
+  if (!grupo) return;
+  grupo.articulos.forEach((item) => {
+    if (!item.articulo_id) return;
+    const precios = catalogStore.getPrecio(item.articulo_id, grupo.proveedor_id);
+    item.precio_proveedor = precios.precio_proveedor;
+    item.precio_mina = precios.precio_mina;
+  });
 };
 
 // Estado del modal de detalle
@@ -1203,7 +1249,9 @@ const itemsMarcados = computed(() =>
 // Resumen en vivo para el footer del modal (no perder la cuenta mientras se
 // scrollea la tabla de pendientes + la sección de extras)
 const extrasValidosCount = computed(() =>
-  extras.value.filter(e => e.articulo_id && e.proveedor_id && e.mina_id && e.cantidad_entregada > 0).length
+  gruposExtra.value
+    .filter(g => g.proveedor_id && g.mina_id)
+    .reduce((acc, g) => acc + g.articulos.filter(a => a.articulo_id && a.cantidad_entregada > 0).length, 0)
 );
 
 // Items que coinciden con búsqueda pero NO están marcados
@@ -1255,7 +1303,7 @@ onMounted(async () => {
     form.value = { ...b.form };
     Object.assign(seleccionados, b.seleccionados);
     Object.assign(cantidades, b.cantidades);
-    extras.value = [...b.extras];
+    gruposExtra.value = JSON.parse(JSON.stringify(b.gruposExtra || []));
     modoEdicion.value = b.modoEdicion;
     ingresoEditId.value = b.ingresoEditId;
     esMinimizado.value = true;
@@ -1294,7 +1342,7 @@ const limpiarFormulario = () => {
     destino_proveedor_id: null,
     tipo_pago: null
   };
-  extras.value = []; // Reset extras
+  gruposExtra.value = []; // Reset extras
   buscarReq.value = '';
   filtroMina.value = '';
   filtroProveedor.value = '';
@@ -1315,7 +1363,7 @@ const minimizarModal = () => {
     form: { ...form.value },
     seleccionados: { ...seleccionados },
     cantidades: { ...cantidades },
-    extras: [...extras.value],
+    gruposExtra: JSON.parse(JSON.stringify(gruposExtra.value)),
     modoEdicion: modoEdicion.value,
     ingresoEditId: ingresoEditId.value
   });
@@ -1391,13 +1439,16 @@ const abrirModalEdicion = async (ing) => {
   toastStore.addToast('Cargando detalles del ingreso...', 'info');
   await store.cargarDetalleIngreso(ing.id);
   
-  // Poblar selecciones y extras
+  // Poblar selecciones y extras (agrupando filas planas del backend por proveedor+mina)
   store.detalleActual.forEach(d => {
     if (d.es_extra) {
-      extras.value.push({
+      let grupo = gruposExtra.value.find(g => Number(g.proveedor_id) === Number(d.proveedor_id) && Number(g.mina_id) === Number(d.mina_id));
+      if (!grupo) {
+        grupo = { proveedor_id: d.proveedor_id, mina_id: d.mina_id, articulos: [] };
+        gruposExtra.value.push(grupo);
+      }
+      grupo.articulos.push({
         articulo_id: d.articulo_id,
-        proveedor_id: d.proveedor_id,
-        mina_id: d.mina_id,
         cantidad_entregada: Number(d.cantidad_entregada),
         precio_proveedor: Number(d.precio_proveedor),
         precio_mina: Number(d.precio_mina)
@@ -1445,8 +1496,14 @@ const guardar = async () => {
     }))
     .filter(d => d.cantidad_entregada > 0);
 
-  // Validar extras
-  const extrasValidos = extras.value.filter(e => e.articulo_id && e.proveedor_id && e.mina_id && e.cantidad_entregada > 0);
+  // Validar extras: aplanar grupos válidos (proveedor+mina presentes) a la forma
+  // flat que espera el backend, duplicando proveedor_id/mina_id en cada línea.
+  const extrasValidos = gruposExtra.value
+    .filter(g => g.proveedor_id && g.mina_id)
+    .flatMap(g => g.articulos
+      .filter(a => a.articulo_id && a.cantidad_entregada > 0)
+      .map(a => ({ ...a, proveedor_id: g.proveedor_id, mina_id: g.mina_id }))
+    );
 
   if (detallesNormales.length === 0 && extrasValidos.length === 0) {
     mensajeError.value = 'Selecciona al menos un artículo o agrega un extra válido.';
@@ -1575,6 +1632,24 @@ const verDetalle = async (ing) => {
   background-color: #f8fbff !important; /* Fondo sutil azulado */
 }
 
+/* Callouts de "Destino Físico" (Depósito Ormasan / Depósito a Proveedor):
+   mismo lenguaje visual que .extra-card (acento solo en el borde izquierdo)
+   en vez de un fondo sólido de color que choca con los botones de arriba. */
+.destino-callout {
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #fff;
+}
+.destino-callout-warning {
+  border-left: 4px solid #f0ad4e;
+  background-color: #fffdf7;
+}
+.destino-callout-purple {
+  border-left: 4px solid #7c3aed;
+  background-color: #faf8ff;
+}
+
 /* Numeración por extra, mismo lenguaje visual que las líneas de Requerimientos */
 .ing-extra-number {
   position: absolute;
@@ -1613,11 +1688,6 @@ const verDetalle = async (ing) => {
   background-color: #fff !important;
   border-color: #0d6efd !important;
   box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15) !important;
-}
-
-.mp-empty-extras {
-  border-style: dashed !important;
-  border-width: 2px !important;
 }
 
 .table-opacity-10 {
